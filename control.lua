@@ -210,7 +210,7 @@ local function trace_belts(data, player_index, color)
     local unit_number = entity.unit_number --[[@as uint]]
     local belt_neighbours = entity.belt_neighbours
     local orientation = entity.orientation
-    local global_data = global
+    local storage_data = storage
 
     -- draw any inserter drop positions
     if type == "splitter" then
@@ -223,10 +223,10 @@ local function trace_belts(data, player_index, color)
     end
 
     -- document that we already traced this belt
-    if not global_data.traced_belts then global_data.traced_belts = {} end
-    if not global_data.traced_belts[player_index] then global_data.traced_belts[player_index] = {} end
+    if not storage_data.traced_belts then storage_data.traced_belts = {} end
+    if not storage_data.traced_belts[player_index] then storage_data.traced_belts[player_index] = {} end
     ---@type table<uint, boolean>
-    local traced_belts = global_data.traced_belts[player_index]
+    local traced_belts = storage_data.traced_belts[player_index]
     if not traced_belts[unit_number] then traced_belts[unit_number] = true end
 
     -- add any connected belts to the queue
@@ -249,13 +249,13 @@ local function trace_belts(data, player_index, color)
             entity = neighbour_data.entity,
             from_type = opposite_type[neighbour_data.type]
         }
-        table.insert(global_data.trace_queue[player_index], trace_data)
+        table.insert(storage_data.trace_queue[player_index], trace_data)
     end
 
     -- add the other side of an underground to the queue
     if type == "underground-belt" and entity.neighbours then
         if traced_belts and traced_belts[entity.neighbours.unit_number] then return end
-        table.insert(global_data.trace_queue[player_index], { entity = entity.neighbours })
+        table.insert(storage_data.trace_queue[player_index], { entity = entity.neighbours })
     end
 end
 

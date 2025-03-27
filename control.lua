@@ -124,21 +124,21 @@ local function draw_drop_position(inserter, player_index, color)
             players = { player_index },
         }
     )
-    if not global.renderings then
-        global.renderings = {
+    if not storage.renderings then
+        storage.renderings = {
             [player_index] = {
                 player = player,
                 render_ids = {}
             }
         }
-    elseif not global.renderings[player_index] then
-        global.renderings[player_index] = {
+    elseif not storage.renderings[player_index] then
+        storage.renderings[player_index] = {
             player = player,
             render_ids = {}
         }
     end
-    table.insert(global.renderings[player_index].render_ids, render_circle)
-    table.insert(global.renderings[player_index].render_ids, render_line)
+    table.insert(storage.renderings[player_index].render_ids, render_circle)
+    table.insert(storage.renderings[player_index].render_ids, render_line)
 end
 
 --- get every xy position within a given BoundingBox
@@ -333,21 +333,21 @@ local function toggle_traced_belt_visualizer(event)
     if not player then return end
     clear_renderings_for_player(player_index, global)
     clear_queue_for_player(player_index, global)
-    global.from_key_inserter = nil
-    global.from_key_render = nil
+    storage.from_key_inserter = nil
+    storage.from_key_render = nil
 
     ---@type table<PlayerIndex, boolean>
-    global.highlight_inserters = global.highlight_inserters or {}
+    storage.highlight_inserters = storage.highlight_inserters or {}
     local selected = player.selected
     if selected and selected.type and belt_types[selected.type] then
-        global.trace_queue = global.trace_queue or {}
-        global.trace_queue[player_index] = global.trace_queue[player_index] or {}
-        table.insert(global.trace_queue[player_index], { entity = player.selected })
-        global.highlight_inserters[player_index] = true -- so when you toggle while selecting a belt type entity, the highlight is persistent once you select something else
+        storage.trace_queue = storage.trace_queue or {}
+        storage.trace_queue[player_index] = storage.trace_queue[player_index] or {}
+        table.insert(storage.trace_queue[player_index], { entity = player.selected })
+        storage.highlight_inserters[player_index] = true -- so when you toggle while selecting a belt type entity, the highlight is persistent once you select something else
     else
-        global.highlight_inserters[player_index] = false
-        if not global.inserter_queue then return end
-        global.inserter_queue[player_index] = nil
+        storage.highlight_inserters[player_index] = false
+        if not storage.inserter_queue then return end
+        storage.inserter_queue[player_index] = nil
     end
 end
 
@@ -358,34 +358,34 @@ local function toggle_global_inserter_visualizer(event)
     local player = game.get_player(player_index)
     if not player then return end
     local selected_entity = player.selected
-    global.highlight_inserters = global.highlight_inserters or {} ---@type table<PlayerIndex, boolean>
-    global.inserter_queue = global.inserter_queue or {} ---@type table<PlayerIndex, boolean>
-    global.single_inserter_queue = global.single_inserter_queue or {} ---@type table<PlayerIndex, LuaEntity>
-    global.player_inserters = global.player_inserters or {} ---@type table<PlayerIndex, LuaEntity[]>
+    storage.highlight_inserters = storage.highlight_inserters or {} ---@type table<PlayerIndex, boolean>
+    storage.inserter_queue = storage.inserter_queue or {} ---@type table<PlayerIndex, boolean>
+    storage.single_inserter_queue = storage.single_inserter_queue or {} ---@type table<PlayerIndex, LuaEntity>
+    storage.player_inserters = storage.player_inserters or {} ---@type table<PlayerIndex, LuaEntity[]>
     -- clear the single_inserter_queue of any previously highlightelobal.single_inserter_queue[player_index] = nil
     -- if player selected a belt, start up the belt tracer
     if player and selected_entity and belt_types[selected_entity.type] then
         toggle_traced_belt_visualizer({ player_index = player_index })
         -- otherwise add the selected inserter to the single_inserter_queue
     elseif player and selected_entity and selected_entity.type == "inserter" then
-        global.single_inserter_queue[player_index] = selected_entity
-        global.highlight_inserters[player_index] = true -- so when you toggle while selecting an inserter, the highlight is persistent once you select something else
+        storage.single_inserter_queue[player_index] = selected_entity
+        storage.highlight_inserters[player_index] = true -- so when you toggle while selecting an inserter, the highlight is persistent once you select something else
         -- or if something else / nothing is selected, toggle highlighting all inserters
     else
-        if not global.highlight_inserters[player_index] then
-            global.highlight_inserters[player_index] = true
-            global.inserter_queue[player_index] = true
-            global.player_inserters[player_index] = player.surface.find_entities_filtered({ type = "inserter" })
-            -- table.sort(global.player_inserters[player_index], function(a, b) return a.unit_number < b.unit_number end)
+        if not storage.highlight_inserters[player_index] then
+            storage.highlight_inserters[player_index] = true
+            storage.inserter_queue[player_index] = true
+            storage.player_inserters[player_index] = player.surface.find_entities_filtered({ type = "inserter" })
+            -- table.sort(storage.player_inserters[player_index], function(a, b) return a.unit_number < b.unit_number end)
         else
-            global.highlight_inserters[player_index] = false
-            global.inserter_queue[player_index] = nil
-            global.player_inserters[player_index] = nil
+            storage.highlight_inserters[player_index] = false
+            storage.inserter_queue[player_index] = nil
+            storage.player_inserters[player_index] = nil
         end
         clear_renderings_for_player(player_index, global)
         clear_queue_for_player(player_index, global)
-        global.from_key_inserter = nil
-        global.from_key_render = nil
+        storage.from_key_inserter = nil
+        storage.from_key_render = nil
     end
 end
 
@@ -395,9 +395,9 @@ local function toggle_selection_highlighting(event)
     local name = event.prototype_name or event.input_name
     if name ~= "toggle-selection-highlighting-shortcut" then return end
     local player_index = event.player_index
-    if not global.selection_highlighting then global.selection_highlighting = {} end
-    global.selection_highlighting[player_index] = not global.selection_highlighting[player_index]
-    game.get_player(player_index).set_shortcut_toggled("toggle-selection-highlighting-shortcut", global.selection_highlighting[player_index])
+    if not storage.selection_highlighting then storage.selection_highlighting = {} end
+    storage.selection_highlighting[player_index] = not storage.selection_highlighting[player_index]
+    game.get_player(player_index).set_shortcut_toggled("toggle-selection-highlighting-shortcut", storage.selection_highlighting[player_index])
 end
 
 -- a "factory function" so that the player_index upval can be passed through during for_n_of.
@@ -416,12 +416,12 @@ local function draw_drop_positions_partial(player_index, color)
         if inserter.valid then
             draw_drop_position(inserter, player_index, color)
         else
-            return nil, true -- return the "deletion flag" to tell `for_n_of()` to remove it from global.all_inserters
+            return nil, true -- return the "deletion flag" to tell `for_n_of()` to remove it from storage.all_inserters
         end
     end
 end
 
----destroy the `render_id` and return the "deletion flag" to tell `for_n_of()` to remove it from `global.renderings[player_index]`
+---destroy the `render_id` and return the "deletion flag" to tell `for_n_of()` to remove it from `storage.renderings[player_index]`
 ---@param render_id uint64
 -- -@return nil
 -- -@return boolean
@@ -513,8 +513,8 @@ local function on_tick()
         if global_data.destroy_renderings and global_data.destroy_renderings[player_index] then break end
         local player_inserters = global_data.player_inserters and global_data.player_inserters[player_index]
         if not player_inserters then
-            global.highlight_inserters[player_index] = false
-            global.inserter_queue[player_index] = nil
+            storage.highlight_inserters[player_index] = false
+            storage.inserter_queue[player_index] = nil
             goto render_destruction
         end
         local player_settings = settings.get_player_settings(player_index)

@@ -263,7 +263,7 @@ end
 ---@param player_index PlayerIndex
 ---@param global_data table?
 local function clear_renderings_for_player(player_index, global_data)
-    global_data = global_data or global
+    global_data = global_data or storage
     ---@type table<PlayerIndex, boolean>
     if not global_data.destroy_renderings then global_data.destroy_renderings = {} end
     if global_data.renderings and global_data.renderings[player_index] then
@@ -275,7 +275,7 @@ end
 ---@param player_index PlayerIndex
 ---@param global_data table?
 local function clear_queue_for_player(player_index, global_data)
-    global_data = global_data or global
+    global_data = global_data or storage
     if global_data.trace_queue and global_data.trace_queue[player_index] then
         global_data.trace_queue[player_index] = nil
     end
@@ -286,7 +286,7 @@ end
 
 local function selected_entity_changed(event)
     local player_index = event.player_index
-    local global_data = global
+    local global_data = storage
     if global_data.highlight_inserters and global_data.highlight_inserters[player_index] then return end
     local player = game.get_player(player_index)
     if not player then return end
@@ -472,25 +472,25 @@ end
 
 -- the core, the main mod loop, this is where it all happens :)
 local function on_tick()
-    local global_data = global
-    local belt_queue = global_data.trace_queue ---@type table<PlayerIndex, table<integer, TraceData>>
-    local inserter_queue = global_data.inserter_queue ---@type table<PlayerIndex, boolean>
-    local destroy_renderings = global_data.destroy_renderings ---@type table<PlayerIndex, boolean>
-    local single_inserter_queue = global_data.single_inserter_queue ---@type table<PlayerIndex, LuaEntity>
-    if not global_data.from_key_inserter then global_data.from_key_inserter = {} end
-    if not global_data.from_key_render then global_data.from_key_render = {} end
-    if not global_data.message then global_data.message = {} end
+    local storage_data = storage
+    local belt_queue = storage_data.trace_queue ---@type table<PlayerIndex, table<integer, TraceData>>
+    local inserter_queue = storage_data.inserter_queue ---@type table<PlayerIndex, boolean>
+    local destroy_renderings = storage_data.destroy_renderings ---@type table<PlayerIndex, boolean>
+    local single_inserter_queue = storage_data.single_inserter_queue ---@type table<PlayerIndex, LuaEntity>
+    if not storage_data.from_key_inserter then storage_data.from_key_inserter = {} end
+    if not storage_data.from_key_render then storage_data.from_key_render = {} end
+    if not storage_data.message then storage_data.message = {} end
     ::single_inserter::
     if not single_inserter_queue or not next(single_inserter_queue) then goto belt_queue end
     for player_index, inserter in pairs(single_inserter_queue) do
-        if global_data.destroy_renderings and global_data.destroy_renderings[player_index] then break end
+        if storage_data.destroy_renderings and storage_data.destroy_renderings[player_index] then break end
         local highlight_color = settings.get_player_settings(player_index)["highlight_color"].value --[[@as Color]]
         draw_drop_position(inserter, player_index, highlight_color)
     end
     ::belt_queue::
     if not belt_queue or not next(belt_queue) then goto inserter_queue end
     for player_index, belts in pairs(belt_queue) do
-        if global_data.destroy_renderings and global_data.destroy_renderings[player_index] then break end
+        if storage_data.destroy_renderings and storage_data.destroy_renderings[player_index] then break end
         local player_settings = settings.get_player_settings(player_index)
         local max_belts_traced_per_tick = player_settings["highlights_per_tick"].value
         local highlight_color = player_settings["highlight_color"].value --[[@as Color]]
@@ -510,8 +510,8 @@ local function on_tick()
     for player_index, bool in pairs(inserter_queue) do
         if not bool then break end
         -- don't start rendering until all the current ones are destroyed
-        if global_data.destroy_renderings and global_data.destroy_renderings[player_index] then break end
-        local player_inserters = global_data.player_inserters and global_data.player_inserters[player_index]
+        if storage_data.destroy_renderings and storage_data.destroy_renderings[player_index] then break end
+        local player_inserters = storage_data.player_inserters and storage_data.player_inserters[player_index]
         if not player_inserters then
             storage.highlight_inserters[player_index] = false
             storage.inserter_queue[player_index] = nil
@@ -522,19 +522,19 @@ local function on_tick()
         local highlight_color = player_settings["highlight_color"].value --[[@as Color]]
         local results, reached_end = nil, nil
         local reset_count = false
-        if not global_data.from_key_inserter[player_index] then reset_count = true end
-        global_data.from_key_inserter[player_index], results, reached_end = table.for_n_of(
+        if not storage_data.from_key_inserter[player_index] then reset_count = true end
+        storage_data.from_key_inserter[player_index], results, reached_end = table.for_n_of(
             player_inserters,
-            global_data.from_key_inserter[player_index],
+            storage_data.from_key_inserter[player_index],
             max_highlights_per_tick,
             draw_drop_positions_partial(player_index, highlight_color)
         )
-        update_highlight_message(player_index, { "status-message.highlighting-inserters" }, global_data, max_highlights_per_tick, player_inserters, reset_count)
+        update_highlight_message(player_index, { "status-message.highlighting-inserters" }, storage_data, max_highlights_per_tick, player_inserters, reset_count)
         if reached_end then
             inserter_queue[player_index] = false
-            global_data.from_key_inserter[player_index] = nil
-            rendering.destroy(global_data.message[player_index].render_id)
-            global_data.message[player_index] = nil
+            storage_data.from_key_inserter[player_index] = nil
+            rendering.destroy(storage_data.message[player_index].render_id)
+            storage_data.message[player_index] = nil
         end
     end
     ::render_destruction::
@@ -546,20 +546,20 @@ local function on_tick()
         local max_renderings_destroyed_per_tick = player_settings["highlights_per_tick"].value * 10 * 5
         local results, reached_end = nil, nil
         local reset_count = false
-        if not global_data.from_key_render[player_index] then reset_count = true end
-        global_data.from_key_render[player_index], results, reached_end = table.for_n_of(
-            global_data.renderings[player_index].render_ids,
-            global_data.from_key_render[player_index],
+        if not storage_data.from_key_render[player_index] then reset_count = true end
+        storage_data.from_key_render[player_index], results, reached_end = table.for_n_of(
+            storage_data.renderings[player_index].render_ids,
+            storage_data.from_key_render[player_index],
             max_renderings_destroyed_per_tick,
             destroy_renderings_partial
         )
-        update_highlight_message(player_index, { "status-message.removing-highlights" }, global_data, max_renderings_destroyed_per_tick, global_data.renderings[player_index].render_ids, reset_count)
+        update_highlight_message(player_index, { "status-message.removing-highlights" }, storage_data, max_renderings_destroyed_per_tick, storage_data.renderings[player_index].render_ids, reset_count)
         if reached_end then
-            global_data.renderings[player_index].render_ids = {}
+            storage_data.renderings[player_index].render_ids = {}
             destroy_renderings[player_index] = false
-            global_data.from_key_render[player_index] = nil
-            rendering.destroy(global_data.message[player_index].render_id)
-            global_data.message[player_index] = nil
+            storage_data.from_key_render[player_index] = nil
+            rendering.destroy(storage_data.message[player_index].render_id)
+            storage_data.message[player_index] = nil
         end
     end
 end
